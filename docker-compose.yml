@@ -1,0 +1,76 @@
+services:
+  application:
+    # Build the application image from the local Dockerfile. Using the build
+    # directive makes sure, that the image is rebuild when the application source
+    # code changes. Defining the build context to be the app-src subfolder and the
+    # Dockerfile (the latter is just the default setting, so not strictly neccessary
+    # here).
+    build:
+      context: "./app-src"
+      dockerfile: "Dockerfile"
+
+    # Configure the application to connect to the PostgreSQL service.
+    environment:
+      APP_DATABASE_URI: "postgresql://mixologyfy:secr3t@database/mixologyfydb"
+
+    # Expose the application on port 1339 of the host, mapping it to port 1338 inside
+    # the container.
+    ports:
+      - "1339:1338"
+
+    # Ensure the database container is up and healthy before starting the
+    # application. This prevents the app from starting before PostgreSQL is ready to
+    # accept connections.
+    depends_on:
+      database:
+        condition: service_healthy
+
+    # Health check for application container. Uses `wget` (available in the Alpine
+    # base image) to verify that the HTTP endpoint is reachable
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:1338"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+    # Restart the container when it crashes, respect manual stops
+    # (e.g. `docker compose stop`)
+    restart: unless-stopped
+
+
+  database:
+    # Use the official PostgreSQL image, pinned to version 15.5 to ensure
+    # reproducible deployments ... and meet lab requirements ;).
+    image: "postgres:15.5"
+
+    # Mount a named volume to persist database data across container restarts
+    volumes:
+      - "my_db_data:/var/lib/postgresql/data/pgdata"
+
+    # Configure initial database credentials and database name. The PGDATA variable
+    # makes sure PostgreSQL stores its data in the directory backed by the persistent
+    # volume.
+    environment:
+      POSTGRES_USER: "mixologyfy"
+      POSTGRES_PASSWORD: "secr3t"
+      POSTGRES_DB: "mixologyfydb"
+      PGDATA: "/var/lib/postgresql/data/pgdata"
+
+    # Health check for the database service. `pg_isready` is used to verify that
+    # PostgreSQL is accepting connections. This health check has to be met before the
+    # application will be run.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mixologyfy -d mixologyfydb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+    # Make sure the PostgreSQL container always restarts to make sure that the
+    # database is available to the app even after a crash.
+    restart: always
+
+# Decalre named volumes used by services. Defining volumes at the top level allows
+# Docker Compose to manage their lifecycle independently of the containers. The
+# actual data is stored on the host in `/var/lib/docker/volumes/my_db_data/_data`
+volumes:
+  my_db_data:

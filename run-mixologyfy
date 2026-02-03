@@ -1,0 +1,45 @@
+#!/bin/bash
+
+# Wrapper Script to run mixologyfy
+# --------------------------------
+# Create a wrapper script in /usr/local/bin/run-mixologyfy that runs the
+# mixologyfy app and can be easily called from the host system without the need
+# to log into the guest by running:
+# `vagrant ssh -c '/usr/local/bin/run-mixologyfy'`
+# The skript sets the environmental variable for the jinja-template to the
+# appropriate location and activates the virtual environment for the python app.
+#
+set -e # Script exits immediately on any error without finishing the skript
+
+# Setting the paths for the app so they can be easily adjusted whenever this might
+# change
+APP_DIR="/app"
+VENV_DIR="$APP_DIR/.venv"
+
+# Parsing the flag(s)
+while getopts "d" OPT; do
+    case "$OPT" in
+        d)
+            echo "Enable debug log messages."
+            export APP_DEBUG_LOGGING="enabled"
+            ;;
+        *)
+            echo "Invalid flag, only -d is allowed. Starting the app anyways, with debug logging disabled!"
+            ;;
+    esac
+done
+
+# Set Flask to development/debug mode, which will reload the flask app on file
+# changes (to the python-script or the jinja-template) This is useful in a
+# development/testing environment as changes to the code are immediately refelcted.
+# The app does not to be restarted to make changes visible (supposedly, this is
+# however not true, it still needs to be restarted manually --
+# TODO: look into that if I have time left).
+export FLASK_ENV=development
+export FLASK_DEBUG=1
+
+# Set app-specific environment variables
+export APP_TEMPLATE_PATH="$APP_DIR/index.html.jinja"
+
+# Run the app from the virtual environment
+exec $VENV_DIR/bin/python3 "$APP_DIR/mixologyfy.py"

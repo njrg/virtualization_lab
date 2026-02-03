@@ -1,0 +1,43 @@
+# The .dockerignore file contains files that should be ignored when sending the build
+# context to the Docker daemon. Here I exclude the developer’s virtual environment,
+# build artifacts from the development environment (on either the host or the Vagrant
+# VM), and possible test artifacts.
+
+# The .dockerignore file is already taking into account several possibilities that
+# are not actually reflected in my lab, like developers using different editors or
+# IDEs, python tests, a possible future git-setup (even though that will most likely
+# live in the project root one level up), which makes it future prove and easy to
+# maintain. It still has to be maintained and updated accordingly should the project
+# grow more complex.
+#
+# Ignore virtual environments
+.venv/
+venv/
+env/
+
+# Ignore Python artifacts, like cache and compiled files
+__pycache__/
+*.py[cod]
+*.so
+*.egg-info/
+dist/
+build/
+
+# Ignore test artifacts and coverage
+tests/
+pytest_cache/
+.coverage
+*.cover
+
+# Ignore editor and IDE files
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Ignore Git files
+.git/
+.gitignore
+
+# System files
+.DS_Store
